@@ -1,0 +1,22 @@
+{
+  "Group (control)": {
+    "before": "Group text.",
+    "after": "Group text."
+  },
+  "Cover": {
+    "before": "\"\"",
+    "after": "Cover text."
+  },
+  "Details": {
+    "before": "\"\"",
+    "after": "Details answer."
+  },
+  "Accordion": {
+    "before": "\"\"",
+    "after": "Accordion answer."
+  },
+  "Tabs": {
+    "before": "\"\"",
+    "after": "Tab text."
+  }
+}

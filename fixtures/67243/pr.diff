@@ -1,0 +1,76 @@
+diff --git a/src/wp-includes/formatting.php b/src/wp-includes/formatting.php
+index 93aeb42b..428b7e6c 100644
+--- a/src/wp-includes/formatting.php
++++ b/src/wp-includes/formatting.php
+@@ -3122,11 +3122,15 @@ function _make_web_ftp_clickable_cb( $matches ) {
+ 	$dest = $matches[2];
+ 	$dest = 'http://' . $dest;
+ 
+-	// Removed trailing [.,;:)] from URL.
+-	$last_char = substr( $dest, -1 );
+-	if ( in_array( $last_char, array( '.', ',', ';', ':', ')' ), true ) ) {
+-		$ret  = $last_char;
+-		$dest = substr( $dest, 0, strlen( $dest ) - 1 );
++	// Remove trailing punctuation, and closing parentheses that have no opening one, from the URL.
++	while ( preg_match( '/[.,;:\')]$/', $dest ) ) {
++		$last_char = substr( $dest, -1 );
++		if ( ')' === $last_char && substr_count( $dest, '(' ) >= substr_count( $dest, ')' ) ) {
++			break;
++		}
++
++		$ret  = $last_char . $ret;
++		$dest = substr( $dest, 0, -1 );
+ 	}
+ 
+ 	$dest = esc_url( $dest );
+@@ -3271,7 +3275,8 @@ function make_clickable( $text ) {
+ 
+ 			$ret = preg_replace_callback( $url_clickable, '_make_url_clickable_cb', $ret );
+ 
+-			$ret = preg_replace_callback( '#([\s>])((www|ftp)\.[\w\\x80-\\xff\#$%&~/.\-;:=,?@\[\]+]+)#is', '_make_web_ftp_clickable_cb', $ret );
++			// Parentheses and apostrophes are only matched in the path, so that "www.example.com's" is not one URL.
++			$ret = preg_replace_callback( '#([\s>])((www|ftp)\.[\w\\x80-\\xff\#$%&~.\-;:=,?@\[\]+]+(?:/[\w\\x80-\\xff\#$%&~/.\-;:=,?@\[\]+()\']*+)?)#is', '_make_web_ftp_clickable_cb', $ret );
+ 			$ret = preg_replace_callback( '#([\s>])([.0-9a-z_+-]+)@(([0-9a-z-]+\.)+[0-9a-z]{2,})#i', '_make_email_clickable_cb', $ret );
+ 
+ 			$ret = substr( $ret, 1, -1 ); // Remove our whitespace padding.
+diff --git a/tests/phpunit/tests/formatting/makeClickable.php b/tests/phpunit/tests/formatting/makeClickable.php
+index 09ca0d48..0f178aca 100644
+--- a/tests/phpunit/tests/formatting/makeClickable.php
++++ b/tests/phpunit/tests/formatting/makeClickable.php
+@@ -528,4 +528,36 @@ class Tests_Formatting_MakeClickable extends WP_UnitTestCase {
+ 			),
+ 		);
+ 	}
++
++	/**
++	 * @ticket 67243
++	 *
++	 * @dataProvider data_www_parentheses_and_apostrophes
++	 *
++	 * @param string $text     Text containing a URL without a scheme.
++	 * @param string $expected Expected output.
++	 */
++	public function test_www_parentheses_and_apostrophes( $text, $expected ) {
++		$this->assertSame( $expected, make_clickable( $text ) );
++	}
++
++	/**
++	 * Data provider.
++	 *
++	 * @return array[]
++	 */
++	public static function data_www_parentheses_and_apostrophes() {
++		return array(
++			'parentheses in path'          => array( 'Read www.example.com/a_(b) today', 'Read <a href="http://www.example.com/a_(b)" rel="nofollow">http://www.example.com/a_(b)</a> today' ),
++			'parentheses before extension' => array( 'Read www.example.com/file(1).pdf today', 'Read <a href="http://www.example.com/file(1).pdf" rel="nofollow">http://www.example.com/file(1).pdf</a> today' ),
++			'full stop after parentheses'  => array( 'Read www.example.com/a_(b).', 'Read <a href="http://www.example.com/a_(b)" rel="nofollow">http://www.example.com/a_(b)</a>.' ),
++			'unpaired closing parenthesis' => array( 'see www.example.com/a) today', 'see <a href="http://www.example.com/a" rel="nofollow">http://www.example.com/a</a>) today' ),
++			'paired then unpaired'         => array( 'see www.example.com/a_(b)) today', 'see <a href="http://www.example.com/a_(b)" rel="nofollow">http://www.example.com/a_(b)</a>) today' ),
++			'apostrophe in path'           => array( "Read www.example.com/it's-here today", 'Read <a href="http://www.example.com/it&#039;s-here" rel="nofollow">http://www.example.com/it&#039;s-here</a> today' ),
++			'closing quote after path'     => array( "Read www.example.com/a' today", "Read <a href=\"http://www.example.com/a\" rel=\"nofollow\">http://www.example.com/a</a>' today" ),
++			'possessive domain'            => array( "Read www.example.com's forum", "Read <a href=\"http://www.example.com\" rel=\"nofollow\">http://www.example.com</a>'s forum" ),
++			'parenthesis after domain'     => array( 'Read www.example.com(mirror) today', 'Read <a href="http://www.example.com" rel="nofollow">http://www.example.com</a>(mirror) today' ),
++			'several punctuation marks'    => array( 'Read www.example.com/a).', 'Read <a href="http://www.example.com/a" rel="nofollow">http://www.example.com/a</a>).' ),
++		);
++	}
+ }

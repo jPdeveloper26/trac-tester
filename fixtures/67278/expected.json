@@ -1,0 +1,14 @@
+{
+  "Export is well-formed XML": {
+    "before": "EntityRef: expecting ';'",
+    "after": "true"
+  },
+  "comment_author_url with a raw &": {
+    "before": "https://example.com/?a=1&b=2",
+    "after": "<![CDATA[https://example.com/?a=1&b=2]]>"
+  },
+  "comment_author_url stored as &amp;": {
+    "before": "https://example.com/?c=3&amp;d=4",
+    "after": "<![CDATA[https://example.com/?c=3&amp;d=4]]>"
+  }
+}

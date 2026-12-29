@@ -1,0 +1,8 @@
+{
+  "ticket": 67260,
+  "summary": "Network Admin > Sites: A search for an unknown IP address lists all sites",
+  "pr": 17208,
+  "multisite": true,
+  "component": "Networks and Sites",
+  "description": "On Network Admin > Sites, a search for an IP address lists every site when no site was registered from that address.\n\n'''Steps to reproduce'''\n\n1. On a multisite network, go to Network Admin > Sites.\n2. Search for an address that no site was registered from, such as `203.0.113.7`.\n\n'''Expected:''' \"No sites found.\"\n'''Actual:''' all sites are listed, below \"Search results for: 203.0.113.7\".\n\n`WP_MS_Sites_List_Table::prepare_items()` adds the IDs of the matching sites to the query only if there are any, so without a match the query isn't limited. In WordPress 4.5 the search found nothing in this case (`$reg_blog_ids = array( 0 );`). That was lost in 4.6, when the list table started to use `get_sites()`.\n\n'''Fix.''' Pass `array( 0 )` to `site__in` when there is no match, as in 4.5. An incomplete address without a wildcard, such as `192.0.2`, never matched a site, so it finds nothing again too. With `192.0.2.*` the search works as before. I'll open a PR with a test."
+}

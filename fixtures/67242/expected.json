@@ -1,0 +1,38 @@
+{
+  "https://example.com/a.": {
+    "before": "https://example.com/a",
+    "after": "https://example.com/a"
+  },
+  "https://example.com/a…": {
+    "before": "https://example.com/a…",
+    "after": "https://example.com/a"
+  },
+  "https://example.com/a।": {
+    "before": "https://example.com/a।",
+    "after": "https://example.com/a"
+  },
+  "https://example.com/a。": {
+    "before": "https://example.com/a。",
+    "after": "https://example.com/a"
+  },
+  "https://example.com/a؟": {
+    "before": "https://example.com/a؟",
+    "after": "https://example.com/a"
+  },
+  "https://example.com/a”": {
+    "before": "https://example.com/a”",
+    "after": "https://example.com/a"
+  },
+  "https://example.com/a。」": {
+    "before": "https://example.com/a。」",
+    "after": "https://example.com/a"
+  },
+  "https://ja.wikipedia.org/wiki/東京（日本）": {
+    "before": "https://ja.wikipedia.org/wiki/東京（日本）",
+    "after": "https://ja.wikipedia.org/wiki/東京（日本）"
+  },
+  "https://example.com/a…b": {
+    "before": "https://example.com/a…b",
+    "after": "https://example.com/a…b"
+  }
+}

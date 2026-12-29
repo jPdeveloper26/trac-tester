@@ -1,0 +1,34 @@
+{
+  "name": "trac-tester",
+  "version": "0.1.0",
+  "description": "Tests a WordPress core patch from a Trac ticket in WordPress Playground, before and after, and drafts the Trac test report",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "trac-tester": "src/cli.ts"
+  },
+  "scripts": {
+    "tt": "node src/cli.ts",
+    "check": "node evals/check.ts",
+    "eval": "node evals/agent.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@wp-playground/cli": "^3.1.72",
+    "diff": "^10.0.1",
+    "fflate": "^0.8.4",
+    "undici": "^8.14.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  },
+  "allowScripts": {
+    "fs-ext-extra-prebuilt@2.2.17": true
+  }
+}

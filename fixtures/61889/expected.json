@@ -1,0 +1,14 @@
+{
+  "Semicolons in DEFAULT and COMMENT": {
+    "before": "created: none",
+    "after": "created: tt_a"
+  },
+  "Two tables, no semicolons inside (control)": {
+    "before": "created: tt_b, tt_c",
+    "after": "created: tt_b, tt_c"
+  },
+  "Second table has an apostrophe in a double-quoted COMMENT": {
+    "before": "created: tt_d, tt_e",
+    "after": "created: none"
+  }
+}

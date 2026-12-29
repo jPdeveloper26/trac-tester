@@ -1,0 +1,8 @@
+{
+  "ticket": 67267,
+  "summary": "wp_update_plugins() can fatal when the update-check response omits no_update",
+  "pr": 17225,
+  "multisite": false,
+  "component": "Upgrade/Install",
+  "description": "`wp_update_plugins()` assumes that the JSON response from the WordPress.org update-check API always contains array-valued `plugins`, `no_update`, and `translations` keys.\n\nWhen `no_update` is missing, Core assigns `null` to the update object and later passes it to `array_walk()`, causing an uncaught `TypeError`. This can make plugin update checks fail with a fatal error.\n\nA minimal response such as:\n\n{{{\n{\"plugins\":[],\"translations\":[]}\n}}}\n\nis enough to reproduce the problem when it is decoded and handled by the current update-check code.\n\nA client that minimizes the update-check request can reproduce this state by omitting the optional `all=true` field; the API then returns a response without `no_update`.\n\nExpected behavior: missing or non-array response keys should be normalized to empty arrays, and the update check should continue without a fatal error. The corresponding response handling in `wp_update_themes()` should be reviewed for the same assumption.\n\nA regression test should cover a response without `no_update` and verify that plugin update checking returns safely."
+}

@@ -1,0 +1,8 @@
+{
+  "ticket": 67278,
+  "summary": "An & in a comment author URL makes the WXR export invalid XML",
+  "pr": 17243,
+  "multisite": false,
+  "component": "Export",
+  "description": "`export_wp()` prints the comment author URL without CDATA or escaping:\n\n{{{\n<wp:comment_author_url><?php echo sanitize_url( $c->comment_author_url ); ?></wp:comment_author_url>\n}}}\n\n`sanitize_url()` keeps a raw `&`, so a URL like `https://example.com/?a=1&b=2` gives an export file that is not well-formed XML. The WordPress Importer stops with a parse error on it, and so do other XML tools. The other values in this block (`comment_author`, `comment_author_email`, `comment_author_IP`) are wrapped in `wxr_cdata()`.\n\nComments saved through the comment form or the REST API store `&amp;`, because kses runs on the URL, so they export fine. The raw `&` comes from code that calls `wp_insert_comment()` directly, such as `wp comment create` and migration or import tools that don't run the comment filters.\n\nSteps to reproduce:\n\n 1. `wp comment create --comment_post_ID=1 --comment_author=Test --comment_author_url='https://example.com/?a=1&b=2'`\n 2. Go to Tools > Export, choose All content and download the file.\n 3. Check it with `xmllint --noout file.xml`: \"EntityRef: expecting ';'\".\n\nWrapping the URL in `wxr_cdata()`, like its neighbours, fixes it.\n\nI'll open a PR with tests."
+}

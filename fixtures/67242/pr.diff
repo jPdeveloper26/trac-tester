@@ -1,0 +1,149 @@
+diff --git a/src/wp-includes/formatting.php b/src/wp-includes/formatting.php
+index 93aeb42b..ec49bd43 100644
+--- a/src/wp-includes/formatting.php
++++ b/src/wp-includes/formatting.php
+@@ -3061,6 +3061,55 @@ function antispambot( $email_address, $hex_encoding = 0 ) {
+ 	return str_replace( '@', '&#64;', $obfuscated );
+ }
+ 
++/**
++ * Splits trailing non-ASCII punctuation from a URL matched by make_clickable().
++ *
++ * Any ASCII punctuation mixed in with it is split off too. Punctuation followed
++ * by other characters is part of the URL and is left alone.
++ *
++ * @since 7.3.0
++ * @access private
++ *
++ * @param string $url The matched URL.
++ * @return string[] The URL, followed by the punctuation removed from its end.
++ */
++function _split_trailing_punctuation( $url ) {
++	/*
++	 * ASCII punctuation, mixed with at least one non-ASCII punctuation character.
++	 * preg_match() fails on invalid UTF-8, in which case the URL is left unchanged.
++	 */
++	$pattern = '/[.,;:!?]*+(?:(?![\x00-\x7f])\p{P}[.,;:!?]*+)++$/u';
++
++	if ( 1 !== preg_match( $pattern, $url, $matches ) ) {
++		return array( $url, '' );
++	}
++
++	$punctuation = $matches[0];
++	$url         = substr( $url, 0, -strlen( $punctuation ) );
++	$brackets    = array(
++		'）' => '（',
++		'」' => '「',
++		'』' => '『',
++		'】' => '【',
++		'》' => '《',
++		'〉' => '〈',
++	);
++
++	// Give back closing brackets that pair with an opening one in the URL.
++	while ( preg_match( '/^(?:）|」|』|】|》|〉)/', $punctuation, $bracket ) ) {
++		$closing = $bracket[0];
++
++		if ( substr_count( $url, $brackets[ $closing ] ) <= substr_count( $url, $closing ) ) {
++			break;
++		}
++
++		$url        .= $closing;
++		$punctuation = substr( $punctuation, strlen( $closing ) );
++	}
++
++	return array( $url, $punctuation );
++}
++
+ /**
+  * Callback to convert URI match to HTML A element.
+  *
+@@ -3090,6 +3139,9 @@ function _make_url_clickable_cb( $matches ) {
+ 		$url .= $matches[4];
+ 	}
+ 
++	list( $url, $punctuation ) = _split_trailing_punctuation( $url );
++	$suffix                    = $punctuation . $suffix;
++
+ 	// Include parentheses in the URL only if paired.
+ 	while ( substr_count( $url, '(' ) < substr_count( $url, ')' ) ) {
+ 		$suffix = strrchr( $url, ')' ) . $suffix;
+@@ -3122,12 +3174,15 @@ function _make_web_ftp_clickable_cb( $matches ) {
+ 	$dest = $matches[2];
+ 	$dest = 'http://' . $dest;
+ 
++	list( $dest, $punctuation ) = _split_trailing_punctuation( $dest );
++
+ 	// Removed trailing [.,;:)] from URL.
+ 	$last_char = substr( $dest, -1 );
+ 	if ( in_array( $last_char, array( '.', ',', ';', ':', ')' ), true ) ) {
+ 		$ret  = $last_char;
+ 		$dest = substr( $dest, 0, strlen( $dest ) - 1 );
+ 	}
++	$ret .= $punctuation;
+ 
+ 	$dest = esc_url( $dest );
+ 	if ( empty( $dest ) ) {
+diff --git a/tests/phpunit/tests/formatting/makeClickable.php b/tests/phpunit/tests/formatting/makeClickable.php
+index 09ca0d48..f421840a 100644
+--- a/tests/phpunit/tests/formatting/makeClickable.php
++++ b/tests/phpunit/tests/formatting/makeClickable.php
+@@ -528,4 +528,58 @@ class Tests_Formatting_MakeClickable extends WP_UnitTestCase {
+ 			),
+ 		);
+ 	}
++
++	/**
++	 * @ticket 67242
++	 *
++	 * @dataProvider data_excludes_trailing_non_ascii_punctuation
++	 *
++	 * @param string $text     Text containing a URL.
++	 * @param string $expected Expected output.
++	 */
++	public function test_excludes_trailing_non_ascii_punctuation( $text, $expected ) {
++		$this->assertSame( $expected, make_clickable( $text ) );
++	}
++
++	/**
++	 * Data provider.
++	 *
++	 * @return array[]
++	 */
++	public static function data_excludes_trailing_non_ascii_punctuation() {
++		return array(
++			'ellipsis'                        => array( 'Read http://example.com/a…', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>…' ),
++			'ellipsis after www'              => array( 'Read www.example.com…', 'Read <a href="http://www.example.com" rel="nofollow">http://www.example.com</a>…' ),
++			'danda'                           => array( 'Read http://example.com/a।', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>।' ),
++			'danda after www'                 => array( 'Read www.example.com।', 'Read <a href="http://www.example.com" rel="nofollow">http://www.example.com</a>।' ),
++			'double danda'                    => array( 'Read http://example.com/a॥', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>॥' ),
++			'double danda after www'          => array( 'Read www.example.com॥', 'Read <a href="http://www.example.com" rel="nofollow">http://www.example.com</a>॥' ),
++			'ideographic full stop'           => array( 'Read http://example.com/a。', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>。' ),
++			'ideographic full stop after www' => array( 'Read www.example.com。', 'Read <a href="http://www.example.com" rel="nofollow">http://www.example.com</a>。' ),
++			'fullwidth comma'                 => array( 'Read http://example.com/a，', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>，' ),
++			'fullwidth comma after www'       => array( 'Read www.example.com，', 'Read <a href="http://www.example.com" rel="nofollow">http://www.example.com</a>，' ),
++			'arabic question mark'            => array( 'Read http://example.com/a؟', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>؟' ),
++			'arabic question mark after www'  => array( 'Read www.example.com؟', 'Read <a href="http://www.example.com" rel="nofollow">http://www.example.com</a>؟' ),
++			'arabic comma'                    => array( 'Read http://example.com/a،', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>،' ),
++			'arabic comma after www'          => array( 'Read www.example.com،', 'Read <a href="http://www.example.com" rel="nofollow">http://www.example.com</a>،' ),
++			'closing quote'                   => array( 'Read http://example.com/a”', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>”' ),
++			'closing quote after www'         => array( 'Read www.example.com”', 'Read <a href="http://www.example.com" rel="nofollow">http://www.example.com</a>”' ),
++			'mixed punctuation'               => array( 'Read http://example.com/a.”', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>.”' ),
++			'inside parentheses'              => array( '(see http://example.com/a)。', '(see <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>)。' ),
++			'paired parentheses'              => array( 'Read http://example.com/a_(b)।', 'Read <a href="http://example.com/a_(b)" rel="nofollow">http://example.com/a_(b)</a>।' ),
++			'followed by more URL'            => array( 'Read http://example.com/a…b', 'Read <a href="http://example.com/a…b" rel="nofollow">http://example.com/a…b</a>' ),
++			'non-ASCII path'                  => array( 'Read http://example.com/नमस्ते।', 'Read <a href="http://example.com/नमस्ते" rel="nofollow">http://example.com/नमस्ते</a>।' ),
++			'corner bracket'                  => array( 'Read http://example.com/a」', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>」' ),
++			'white corner bracket'            => array( 'Read http://example.com/a』', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>』' ),
++			'fullwidth parenthesis'           => array( 'Read http://example.com/a）', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>）' ),
++			'single guillemet'                => array( 'Read http://example.com/a›', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>›' ),
++			'inverted question mark'          => array( 'Read http://example.com/a¿', 'Read <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>¿' ),
++			'paired fullwidth parentheses'    => array( 'Read http://example.com/a（b）', 'Read <a href="http://example.com/a（b）" rel="nofollow">http://example.com/a（b）</a>' ),
++			'paired brackets then full stop'  => array( 'Read http://example.com/《a》。', 'Read <a href="http://example.com/《a》" rel="nofollow">http://example.com/《a》</a>。' ),
++			'paired then unpaired bracket'    => array( 'Read http://example.com/「a」」', 'Read <a href="http://example.com/「a」" rel="nofollow">http://example.com/「a」</a>」' ),
++			'danda before parenthesis'        => array( '(see http://example.com/a।)', '(see <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>।)' ),
++			'parenthesis before danda'        => array( '(see http://example.com/a)।', '(see <a href="http://example.com/a" rel="nofollow">http://example.com/a</a>)।' ),
++			'www danda before parenthesis'    => array( '(see www.example.com/a।)', '(see <a href="http://www.example.com/a" rel="nofollow">http://www.example.com/a</a>।)' ),
++		);
++	}
+ }

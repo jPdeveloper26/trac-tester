@@ -1,0 +1,61 @@
+diff --git a/src/wp-includes/update.php b/src/wp-includes/update.php
+index 5a3c6d32..1f90b3d2 100644
+--- a/src/wp-includes/update.php
++++ b/src/wp-includes/update.php
+@@ -500,9 +500,9 @@ function wp_update_plugins( $extra_stats = array() ) {
+ 	$response = json_decode( wp_remote_retrieve_body( $raw_response ), true );
+ 
+ 	if ( $response && is_array( $response ) ) {
+-		$updates->response     = $response['plugins'];
+-		$updates->translations = $response['translations'];
+-		$updates->no_update    = $response['no_update'];
++		$updates->response     = isset( $response['plugins'] ) && is_array( $response['plugins'] ) ? $response['plugins'] : array();
++		$updates->translations = isset( $response['translations'] ) && is_array( $response['translations'] ) ? $response['translations'] : array();
++		$updates->no_update    = isset( $response['no_update'] ) && is_array( $response['no_update'] ) ? $response['no_update'] : array();
+ 	}
+ 
+ 	// Support updates for any plugins using the `Update URI` header field.
+diff --git a/tests/phpunit/tests/functions/Functions_WpUpdatePlugins_Test.php b/tests/phpunit/tests/functions/Functions_WpUpdatePlugins_Test.php
+new file mode 100644
+index 00000000..673e3881
+--- /dev/null
++++ b/tests/phpunit/tests/functions/Functions_WpUpdatePlugins_Test.php
+@@ -0,0 +1,38 @@
++<?php
++
++/**
++ * Tests for wp_update_plugins().
++ *
++ * @group functions
++ * @group plugins
++ * @group upgrade
++ *
++ * @covers ::wp_update_plugins
++ */
++class Functions_WpUpdatePlugins_Test extends WP_UnitTestCase {
++
++	/**
++	 * Tests that a response without no_update does not cause a fatal error.
++	 *
++	 * @ticket 67267
++	 */
++	public function test_missing_no_update_response_key_is_handled() {
++		add_filter(
++			'pre_http_request',
++			static function () {
++				return array(
++					'response' => array( 'code' => 200 ),
++					'body'     => '{"plugins":[],"translations":[]}',
++				);
++			}
++		);
++
++		wp_update_plugins();
++
++		$updates = get_site_transient( 'update_plugins' );
++
++		$this->assertIsArray( $updates->response );
++		$this->assertIsArray( $updates->translations );
++		$this->assertIsArray( $updates->no_update );
++	}
++}

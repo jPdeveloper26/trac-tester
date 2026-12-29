@@ -1,0 +1,8 @@
+{
+  "ticket": 67245,
+  "summary": "Posts, Post Types: Automatic excerpts drop text inside Cover, Details, Accordion and Tabs blocks",
+  "pr": 17168,
+  "multisite": false,
+  "component": "Posts, Post Types",
+  "description": "When a post has no manual excerpt, any text placed inside a Cover, Details, Accordion or Tabs block is left out of the generated excerpt. If all of a post's text is inside one of these blocks, for example an FAQ built with Accordion or Details blocks, the excerpt is completely empty on blog, archive and search pages.\n\nThe same paragraph inside a Group, Columns, Media & Text or Quote block is included.\n\n`excerpt_remove_blocks()` keeps inner blocks only for the wrapper blocks it lists (`core/columns`, `core/column`, `core/group` and a few others). These newer container blocks are not in that list.\n\n== Steps to reproduce\n1. Create a post and add an Accordion (or Details, Cover or Tabs) block.\n2. Put a paragraph inside it. Add no other content and no manual excerpt.\n3. Publish, and view the post on a page that shows excerpts.\n\n== Actual result\nThe excerpt is empty.\n\n== Expected result\nThe excerpt contains the paragraph text, as it does for a Group block.\n\n== Environment\nSeen on WordPress 7.2. The list of wrapper blocks in trunk does not include these blocks either.\n\n== Possible fix\nAdd the container blocks to the wrapper block list in `excerpt_remove_blocks()`. The `excerpt_allowed_wrapper_blocks` filter already allows this from a plugin. Whether content that is collapsed by default should appear in excerpts may need a decision."
+}

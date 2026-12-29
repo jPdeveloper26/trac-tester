@@ -1,0 +1,8 @@
+{
+  "ticket": 67243,
+  "summary": "Formatting: make_clickable() cuts off www. addresses at parentheses and apostrophes",
+  "pr": 17165,
+  "multisite": false,
+  "component": "Formatting",
+  "description": "An address typed without a scheme, starting with `www.`, is linked only up to the first parenthesis or apostrophe. The same address with `https://` is linked in full. The result is a broken link, with the rest of the address left as text after it.\n\n||= Comment text =||= Link target =||\n|| `https://www.wikipedia.org/wiki/PHP_(language)` || `https://www.wikipedia.org/wiki/PHP_(language)` (correct) ||\n|| `www.wikipedia.org/wiki/PHP_(language)` || `http://www.wikipedia.org/wiki/PHP_` ||\n|| `www.example.com/file(1).pdf` || `http://www.example.com/file` ||\n|| `www.example.com/it's-here` || `http://www.example.com/it` ||\n\nThe pattern for `www.` and `ftp.` addresses in `make_clickable()` allows fewer characters than the pattern for addresses with a scheme.\n\n== Steps to reproduce\n1. Submit a comment containing `Read www.wikipedia.org/wiki/PHP_(language) today`\n2. View the comment and follow the link.\n\n== Expected result\nThe whole address is linked, as it is with `https://`. A closing parenthesis or quote that only surrounds the address stays outside the link.\n\n== Environment\nSeen on WordPress 7.2. The function is identical in trunk.\n\nRelated: #10990, which handled parentheses in addresses with a scheme."
+}

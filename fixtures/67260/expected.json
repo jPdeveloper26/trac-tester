@@ -1,0 +1,26 @@
+{
+  "Search 203.0.113.7": {
+    "before": "[\"/\",\"/sub/\"]",
+    "after": "[]"
+  },
+  "Search 203.0.113.*": {
+    "before": "[\"/\",\"/sub/\"]",
+    "after": "[]"
+  },
+  "Search 198.51.100.5": {
+    "before": "/sub/",
+    "after": "/sub/"
+  },
+  "Search 198.51.100.*": {
+    "before": "/sub/",
+    "after": "/sub/"
+  },
+  "Search sub": {
+    "before": "/sub/",
+    "after": "/sub/"
+  },
+  "No search (control)": {
+    "before": "[\"/\",\"/sub/\"]",
+    "after": "[\"/\",\"/sub/\"]"
+  }
+}

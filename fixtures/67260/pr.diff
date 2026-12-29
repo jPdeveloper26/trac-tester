@@ -1,0 +1,100 @@
+diff --git a/src/wp-admin/includes/class-wp-ms-sites-list-table.php b/src/wp-admin/includes/class-wp-ms-sites-list-table.php
+index bcd56500..1cba5de4 100644
+--- a/src/wp-admin/includes/class-wp-ms-sites-list-table.php
++++ b/src/wp-admin/includes/class-wp-ms-sites-list-table.php
+@@ -118,9 +118,8 @@ class WP_MS_Sites_List_Table extends WP_List_Table {
+ 				)
+ 			);
+ 
+-			if ( $reg_blog_ids ) {
+-				$args['site__in'] = $reg_blog_ids;
+-			}
++			// No site has the ID 0, so an address without a match lists no sites.
++			$args['site__in'] = $reg_blog_ids ? $reg_blog_ids : array( 0 );
+ 		} elseif ( is_numeric( $s ) && empty( $wild ) ) {
+ 			$args['ID'] = $s;
+ 		} else {
+diff --git a/tests/phpunit/tests/multisite/wpMsSitesListTable.php b/tests/phpunit/tests/multisite/wpMsSitesListTable.php
+index e27adb1b..aa032dbf 100644
+--- a/tests/phpunit/tests/multisite/wpMsSitesListTable.php
++++ b/tests/phpunit/tests/multisite/wpMsSitesListTable.php
+@@ -231,6 +231,79 @@ class Tests_Multisite_wpMsSitesListTable extends WP_UnitTestCase {
+ 		$this->assertSameSets( $expected, $items );
+ 	}
+ 
++	/**
++	 * @ticket 67260
++	 *
++	 * @dataProvider data_ip_address_search
++	 *
++	 * @param string   $search   Search term.
++	 * @param string[] $expected Keys of the expected sites.
++	 */
++	public function test_ms_sites_list_table_ip_address_search_items( $search, $expected ) {
++		global $wpdb;
++
++		$registrations = array(
++			'wordpress.org/foo/' => '192.0.2.10',
++			'www.w.org/'         => '192.0.2.20',
++		);
++
++		foreach ( $registrations as $site => $ip ) {
++			$wpdb->insert(
++				$wpdb->registration_log,
++				array(
++					'email'           => 'user@example.org',
++					'IP'              => $ip,
++					'blog_id'         => self::$site_ids[ $site ],
++					'date_registered' => '2026-01-01 00:00:00',
++				)
++			);
++		}
++
++		$_REQUEST['s'] = $search;
++
++		$this->table->prepare_items();
++
++		$items = wp_list_pluck( $this->table->items, 'blog_id' );
++		$items = array_map( 'intval', $items );
++
++		unset( $_REQUEST['s'] );
++
++		$expected = array_map(
++			static function ( $site ) {
++				return self::$site_ids[ $site ];
++			},
++			$expected
++		);
++
++		$this->assertSameSets( $expected, $items );
++	}
++
++	/**
++	 * Data provider.
++	 *
++	 * @return array<string, array{ search: string, expected: string[] }>
++	 */
++	public static function data_ip_address_search() {
++		return array(
++			'address with a match'     => array(
++				'search'   => '192.0.2.10',
++				'expected' => array( 'wordpress.org/foo/' ),
++			),
++			'wildcard with matches'    => array(
++				'search'   => '192.0.2.*',
++				'expected' => array( 'wordpress.org/foo/', 'www.w.org/' ),
++			),
++			'address without a match'  => array(
++				'search'   => '203.0.113.9',
++				'expected' => array(),
++			),
++			'wildcard without a match' => array(
++				'search'   => '203.0.113.*',
++				'expected' => array(),
++			),
++		);
++	}
++
+ 	/**
+ 	 * @ticket 42066
+ 	 */

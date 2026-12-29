@@ -1,0 +1,8 @@
+{
+  "ticket": 52376,
+  "summary": "Redirect loop occurs in taxonomy archive with URL-encoded slug",
+  "pr": 956,
+  "multisite": false,
+  "component": "Canonical",
+  "description": "The following steps will occur.\n\n1. Create taxonomy with `rewrite => false`.\n\n{{{#!php\n<?php\n\t$args = array(\n\t\t'label'            => 'Genre',\n\t\t'public'           => true,\n\t\t'rewrite'           => false,\n\t);\n\n\tregister_taxonomy( 'genre', array( 'post' ), $args );\n}}}\n\n\n2. Create a term with URL-encoded slugs. ( example: 🏠, ワードプレス )\n3. Set Permalink structure  to to something other than Plain.\n4. Go to the archive of the created term. \n5. Redirect loop.\n\n`remove_action( 'template_redirect', 'redirect_canonical' )`,  it will not occur."
+}

@@ -1,0 +1,22 @@
+{
+  "?genre=%e3%83%af%e3%83%bc%e3%83%89%e3%83%97%e3%83%ac%e3%82%b9 (lowercase)": {
+    "before": "redirects to the same URL (loop)",
+    "after": "no redirect"
+  },
+  "?genre=%E3%83%AF%E3%83%BC%E3%83%89%E3%83%97%E3%83%AC%E3%82%B9 (uppercase)": {
+    "before": "redirects to the same URL (loop)",
+    "after": "no redirect"
+  },
+  "?genre=%F0%9F%8F%A0": {
+    "before": "redirects to the same URL (loop)",
+    "after": "no redirect"
+  },
+  "?genre=plain-ascii": {
+    "before": "no redirect",
+    "after": "no redirect"
+  },
+  "?p=1": {
+    "before": "redirects to /hello-world/",
+    "after": "redirects to /hello-world/"
+  }
+}

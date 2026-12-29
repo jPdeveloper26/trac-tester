@@ -1,0 +1,8 @@
+{
+  "ticket": 61889,
+  "summary": "Function dbDelta() splits queries on semi-colon in column COMMENT and table COMMENT",
+  "pr": 7410,
+  "multisite": false,
+  "component": "Database",
+  "description": "When creating custom tables in Custom Plugins, the function `dbDelta()` is splitting the query with a semi-colon inside column comments and table comments and the query fails.\n\nI suggest we use `preg_split`, instead of `explode`. I have attached a patch for the same.\n\nFor example the following query would fail:\n{{{#!php\n<?php\ndbDelta( 'CREATE TABLE `' . $wpdb->prefix . 'aividbox_chat` (\n\t`id` bigint(11) NOT NULL auto_increment,\n\t`user_id` int(11) NOT NULL DEFAULT 0,\n\t`chat_txt` varchar(5000) NOT NULL DEFAULT \"Chat text;\",\n\t`chat_from` int(11) NOT NULL DEFAULT 0 COMMENT \"user_id:X;\",\n\t`added_date` datetime NULL DEFAULT NULL,\n\t`status` int(11) NOT NULL DEFAULT 0 COMMENT \"status => 0 = inactive; 1 = acttive; 2 = hidden by admin\",\n\t`parent_id` int(11) NOT NULL DEFAULT 0,\n\tPRIMARY KEY  (`id`),\n\tKEY `k_user_id` (`user_id`)\n) ENGINE=InnoDb  COMMENT \"chat table;\";\n\nCREATE TABLE `' . $wpdb->prefix . 'aividbox_message` (\n\t`id` bigint(11) NOT NULL auto_increment,\n\t`user_id` int(11) NOT NULL DEFAULT 0,\n\t`message_txt` varchar(5000) NOT NULL DEFAULT \"mesage text;\",\n\t`message_from` int(11) NOT NULL DEFAULT 0 COMMENT \"user_id:X;\",\n\t`added_date` datetime NULL DEFAULT NULL,\n\t`status` int(11) NOT NULL DEFAULT 0 COMMENT \"status => 0 = inactive; 1 = acttive; 2 = hidden by admin\",\n\tPRIMARY KEY  (`id`),\n\tKEY `k_user_id` (`user_id`)\n) ENGINE=InnoDb COMMENT \"message table;\";');\n}}}"
+}

@@ -1,0 +1,14 @@
+{
+  "Response without no_update": {
+    "before": "error: TypeError: array_walk(): Argument #1 ($array) must be of type array, null given",
+    "after": "updates: ; no_update: "
+  },
+  "Response with non-array values": {
+    "before": "error: TypeError: array_walk(): Argument #1 ($array) must be of type array, string given",
+    "after": "updates: ; no_update: "
+  },
+  "Full response (control)": {
+    "before": "updates: akismet/akismet.php; no_update: hello.php",
+    "after": "updates: akismet/akismet.php; no_update: hello.php"
+  }
+}

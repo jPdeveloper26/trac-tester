@@ -1,0 +1,8 @@
+{
+  "ticket": 67242,
+  "summary": "Formatting: make_clickable() includes trailing non-ASCII punctuation in links",
+  "pr": 17164,
+  "multisite": false,
+  "component": "Formatting",
+  "description": "When a sentence ends right after a URL, `make_clickable()` leaves an ASCII full stop or comma outside the link, but includes the equivalent non-ASCII punctuation in the URL. The resulting link usually points to a page that does not exist.\n\nThis happens in comments with the default `comment_text` filters.\n\n||= Comment text =||= Link target =||\n|| `https://example.com/a.` || `https://example.com/a` (correct) ||\n|| `https://example.com/a...` || `https://example.com/a` (correct) ||\n|| `https://example.com/a…` || `https://example.com/a…` ||\n|| `https://example.com/a।` || `https://example.com/a।` ||\n|| `https://example.com/a。` || `https://example.com/a。` ||\n|| `https://example.com/a؟` || `https://example.com/a؟` ||\n|| `https://example.com/a”` || `https://example.com/a”` ||\n\nThe same happens with `॥`, `，` and `،`.\n\nThis affects people writing in Hindi, Chinese, Japanese, Arabic and other languages, and anyone whose keyboard turns three dots into `…`.\n\n== Steps to reproduce\n1. Submit a comment containing `Read https://example.com/a।`\n2. View the comment and check the link target.\n\n== Expected result\nThe link ends at `https://example.com/a`, and the punctuation stays as text after it.\n\n== Environment\nSeen on WordPress 7.2. The function is identical in trunk.\n\n== Possible fix\nTreat these characters like ASCII punctuation when they are at the end of a URL. They should stay part of the URL when more URL characters follow them, so that addresses containing them still work.\n\nRelated: #5081, which handled trailing ASCII punctuation."
+}

@@ -1,0 +1,67 @@
+diff --git a/src/wp-includes/blocks.php b/src/wp-includes/blocks.php
+index ec9f2022..dfa24d3a 100644
+--- a/src/wp-includes/blocks.php
++++ b/src/wp-includes/blocks.php
+@@ -2299,6 +2299,7 @@ function filter_block_core_template_part_attributes( $attribute_value, $attribut
+  * this function renders the blocks that are most likely to contain such text.
+  *
+  * @since 5.0.0
++ * @since 7.3.0 Includes the inner blocks of Accordion, Cover, Details and Tabs blocks.
+  *
+  * @param string $content The content to parse.
+  * @return string The parsed and filtered content.
+@@ -2326,10 +2327,18 @@ function excerpt_remove_blocks( $content ) {
+ 	);
+ 
+ 	$allowed_wrapper_blocks = array(
++		'core/accordion',
++		'core/accordion-item',
++		'core/accordion-panel',
+ 		'core/columns',
+ 		'core/column',
++		'core/cover',
++		'core/details',
+ 		'core/group',
+ 		'core/list',
++		'core/tabs',
++		'core/tab-panels',
++		'core/tab-panel',
+ 	);
+ 
+ 	/**
+diff --git a/tests/phpunit/tests/formatting/excerptRemoveBlocks.php b/tests/phpunit/tests/formatting/excerptRemoveBlocks.php
+index ae4ea763..89de5c42 100644
+--- a/tests/phpunit/tests/formatting/excerptRemoveBlocks.php
++++ b/tests/phpunit/tests/formatting/excerptRemoveBlocks.php
+@@ -207,4 +207,31 @@ class Tests_Formatting_ExcerptRemoveBlocks extends WP_UnitTestCase {
+ 
+ 		$this->assertStringContainsString( 'Hello World', $output );
+ 	}
++
++	/**
++	 * @ticket 67245
++	 *
++	 * @dataProvider data_container_blocks
++	 *
++	 * @param string $content Post content with a paragraph inside a container block.
++	 */
++	public function test_excerpt_remove_blocks_keeps_text_in_container_blocks( $content ) {
++		$this->assertStringContainsString( 'Body text', excerpt_remove_blocks( $content ) );
++	}
++
++	/**
++	 * Data provider.
++	 *
++	 * @return array[]
++	 */
++	public static function data_container_blocks() {
++		$paragraph = '<!-- wp:paragraph --><p>Body text</p><!-- /wp:paragraph -->';
++
++		return array(
++			'cover'     => array( "<!-- wp:cover --><div class=\"wp-block-cover\">{$paragraph}</div><!-- /wp:cover -->" ),
++			'details'   => array( "<!-- wp:details --><details><summary>Title</summary>{$paragraph}</details><!-- /wp:details -->" ),
++			'accordion' => array( "<!-- wp:accordion --><div><!-- wp:accordion-item --><div><!-- wp:accordion-heading --><h3>Title</h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div>{$paragraph}</div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->" ),
++			'tabs'      => array( "<!-- wp:tabs --><div><!-- wp:tab-list /--><!-- wp:tab-panels --><div><!-- wp:tab-panel --><section>{$paragraph}</section><!-- /wp:tab-panel --></div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->" ),
++		);
++	}
+ }

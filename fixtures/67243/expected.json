@@ -1,0 +1,26 @@
+{
+  "www.wikipedia.org/wiki/PHP_(language)": {
+    "before": "http://www.wikipedia.org/wiki/PHP_",
+    "after": "http://www.wikipedia.org/wiki/PHP_(language)"
+  },
+  "www.example.com/file(1).pdf": {
+    "before": "http://www.example.com/file",
+    "after": "http://www.example.com/file(1).pdf"
+  },
+  "www.example.com/it's-here": {
+    "before": "http://www.example.com/it",
+    "after": "http://www.example.com/it&#039;s-here"
+  },
+  "www.example.com/(a))": {
+    "before": "http://www.example.com/",
+    "after": "http://www.example.com/(a)"
+  },
+  "www.example.com's site": {
+    "before": "http://www.example.com",
+    "after": "http://www.example.com"
+  },
+  "(see www.example.com/page)": {
+    "before": "http://www.example.com/page",
+    "after": "http://www.example.com/page"
+  }
+}
