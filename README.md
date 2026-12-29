@@ -1,5 +1,7 @@
 # trac-tester
 
+[![Tests](https://github.com/jPdeveloper26/trac-tester/actions/workflows/tests.yml/badge.svg)](https://github.com/jPdeveloper26/trac-tester/actions/workflows/tests.yml)
+
 Tests a WordPress core patch from a Trac ticket in [WordPress Playground](https://wordpress.org/playground/), on WordPress without the patch and with it, and drafts the test report for the ticket.
 
 Testing a patch by hand means setting up a site, reproducing the bug, applying the PR, running the same steps again and writing it all up in Trac's format. trac-tester does the setup and the write-up. You (or a model) write a short check, and every value in the report comes from what that check recorded on the two sites.
