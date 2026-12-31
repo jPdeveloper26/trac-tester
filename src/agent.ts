@@ -12,6 +12,9 @@ export interface AgentOptions {
     maxSteps?: number;
     maxRuns?: number;
     maxInputTokens?: number;
+    /** Stop starting new model steps after this many minutes. A step already running finishes first. */
+    maxMinutes?: number;
+    now?: () => number;
     run?: Runner;
     runOptions?: RunOptions;
     onEvent?: (event: AgentEvent) => void;
@@ -25,7 +28,7 @@ export interface AgentResult {
     state: ToolState;
     finalText: string;
     steps: number;
-    stoppedBy: "submitted" | "gave_up" | "stuck" | "max_steps" | "token_budget" | "provider_error";
+    stoppedBy: "submitted" | "gave_up" | "stuck" | "max_steps" | "token_budget" | "time_limit" | "provider_error";
     usage: { input: number; output: number };
     transcript: ChatMessage[];
 }
@@ -57,10 +60,13 @@ export async function testPatch(task: string, options: AgentOptions): Promise<Ag
     const messages: ChatMessage[] = [{ role: "user", text: task }];
     let finalText = "";
     let refusedInARow = 0;
+    const now = options.now ?? Date.now;
+    const deadline = options.maxMinutes ? now() + options.maxMinutes * 60_000 : Infinity;
 
     const done = (stoppedBy: AgentResult["stoppedBy"], steps: number): AgentResult => ({ state: tools.state, finalText, steps, stoppedBy, usage, transcript: messages });
 
     for (let step = 1; step <= maxSteps; step++) {
+        if (now() >= deadline) return done("time_limit", step - 1);
         let reply;
         try {
             reply = await options.provider.chat(SYSTEM_PROMPT, messages, TOOLS);

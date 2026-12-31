@@ -69,6 +69,21 @@ test("refuses an identical check and stops after three refusals in a row", async
     assert.equal(result.state.repeatsRefused, 3);
 });
 
+test("stops starting new steps once the time limit has passed", async () => {
+    let clock = 0;
+    const provider: Provider = {
+        label: "slow",
+        async chat(): Promise<ChatReply> {
+            clock += 6 * 60_000; // each model step takes six minutes
+            return { text: "", toolCalls: [call("run_check", { check: `${CHECK} // ${clock}` })], usage: { input: 1, output: 1 } };
+        },
+    };
+    const result = await testPatch("task", { provider, diff: "d", wp: "trunk", run: fakeRun, maxRuns: 99, maxMinutes: 10, now: () => clock });
+    assert.equal(result.stoppedBy, "time_limit");
+    assert.equal(result.steps, 2);
+    assert.equal(result.state.runs, 2);
+});
+
 test("enforces the run limit", async () => {
     const tools = createToolHandler({ diff: "d", wp: "trunk", run: fakeRun, maxRuns: 1 });
     await tools.handle("run_check", { check: CHECK });

@@ -7,9 +7,12 @@
 //     (#61889 regression, #67245 block titles left out), the model reported a case as
 //     "still_broken" or "regression"
 //
-//   node evals/agent.ts --model ollama:qwen3:8b [--think] [--max-runs 6] [67245 ...]
+//   node evals/agent.ts --model ollama:qwen3:8b [--think] [--max-runs 6] [--max-minutes 20] [--resume] [67245 ...]
+//
+// --max-minutes limits each ticket (a local model on CPU can take minutes per step).
+// Results are saved after every ticket; --resume skips the tickets already finished.
 
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { taskMessage, testPatch } from "../src/agent.ts";
@@ -18,7 +21,13 @@ import { testReport } from "../src/report.ts";
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { model: { type: "string", default: "ollama:qwen3:8b" }, think: { type: "boolean", default: false }, "max-runs": { type: "string", default: "6" } },
+    options: {
+        model: { type: "string", default: "ollama:qwen3:8b" },
+        think: { type: "boolean", default: false },
+        "max-runs": { type: "string", default: "6" },
+        "max-minutes": { type: "string", default: "20" },
+        resume: { type: "boolean", default: false },
+    },
 });
 const [kind, ...rest] = values.model.split(":");
 const provider = kind === "claude" ? claudeProvider(rest.join(":")) : ollamaProvider(rest.join(":"), { think: values.think });
@@ -29,11 +38,34 @@ const tickets = readdirSync(root).filter((name) => /^\d+$/.test(name) && (!posit
 const outDir = join(import.meta.dirname, "results", `${provider.label.replace(/[^\w.-]+/g, "_")}`);
 mkdirSync(outDir, { recursive: true });
 
-const rows: string[] = [];
-let completed = 0;
-let reproduced = 0;
-let gaps = 0;
+// One JSON line per finished ticket, written as it finishes, so a stopped run keeps its results.
+// With --resume, tickets already in this file are skipped, except ones that failed on a model error
+// (for example, Ollama not running), which run again.
+const progressFile = join(outDir, "progress.jsonl");
+interface Row { id: string; line: string; ok: boolean; fixed: boolean; gap: boolean; stoppedBy: string }
+const previous: Row[] = values.resume && existsSync(progressFile)
+    ? readFileSync(progressFile, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Row).filter((row) => tickets.includes(row.id) && row.stoppedBy !== "provider_error")
+    : [];
+if (!values.resume) writeFileSync(progressFile, "");
+const done = new Map(previous.map((row) => [row.id, row]));
+const rows: Row[] = tickets.flatMap((id) => (done.has(id) ? [done.get(id) as Row] : []));
+for (const row of rows) console.log(`${row.line} (from earlier run)`);
+
+const writeSummary = () => {
+    const finished = rows.length;
+    const summary = [
+        `Model: ${provider.label}`,
+        `Tickets finished: ${finished}/${tickets.length}`,
+        `Completed: ${rows.filter((r) => r.ok).length}/${finished}`,
+        `Reproduced (at least one "fixed" case): ${rows.filter((r) => r.ok && r.fixed).length}/${finished}`,
+        `Known gaps found: ${rows.filter((r) => KNOWN_GAPS.has(r.id) && r.gap).length}/${rows.filter((r) => KNOWN_GAPS.has(r.id)).length}`,
+    ];
+    writeFileSync(join(outDir, "summary.txt"), `${[...summary, "", ...rows.map((r) => r.line)].join("\n")}\n`);
+    return summary;
+};
+
 for (const id of tickets) {
+    if (done.has(id)) continue;
     const meta = JSON.parse(readFileSync(join(root, id, "ticket.json"), "utf8"));
     const diff = readFileSync(join(root, id, "pr.diff"), "utf8");
     const started = Date.now();
@@ -42,15 +74,13 @@ for (const id of tickets) {
         diff,
         wp: "trunk",
         maxRuns: Number(values["max-runs"]),
+        maxMinutes: Number(values["max-minutes"]),
     });
     const minutes = (Date.now() - started) / 60000;
     const verdicts = Object.values(result.state.submitted?.verdicts ?? {}).map((v) => v.verdict);
     const ok = Boolean(result.state.submitted);
     const fixed = verdicts.includes("fixed");
     const gap = verdicts.includes("still_broken") || verdicts.includes("regression");
-    if (ok) completed++;
-    if (ok && fixed) reproduced++;
-    if (KNOWN_GAPS.has(id) && gap) gaps++;
     const last = result.state.lastRun;
     if (last) {
         writeFileSync(join(outDir, `${id}.check.php`), `${last.request.check.trim()}\n`);
@@ -58,13 +88,9 @@ for (const id of tickets) {
     }
     const line = `#${id}: ${result.stoppedBy}, ${result.state.runs} runs, ${minutes.toFixed(1)} min, verdicts: ${verdicts.join(" ") || "none"}${KNOWN_GAPS.has(id) ? `, gap ${gap ? "found" : "missed"}` : ""}`;
     console.log(line);
-    rows.push(line);
+    const row: Row = { id, line, ok, fixed, gap, stoppedBy: result.stoppedBy };
+    rows.push(row);
+    appendFileSync(progressFile, `${JSON.stringify(row)}\n`);
+    writeSummary();
 }
-const summary = [
-    `Model: ${provider.label}`,
-    `Completed: ${completed}/${tickets.length}`,
-    `Reproduced (at least one "fixed" case): ${reproduced}/${tickets.length}`,
-    `Known gaps found: ${gaps}/${tickets.filter((id) => KNOWN_GAPS.has(id)).length}`,
-];
-console.log(`\n${summary.join("\n")}`);
-writeFileSync(join(outDir, "summary.txt"), `${[...summary, "", ...rows].join("\n")}\n`);
+console.log(`\n${writeSummary().join("\n")}`);

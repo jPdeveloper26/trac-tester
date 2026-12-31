@@ -119,7 +119,7 @@ PASS  #67278 (PR 17243): 3 cases, 3 changed by the patch
 
 The two known gaps show up in the recorded results: with the #61889 patch, two tables with an apostrophe in the second one's comment are no longer created; with the #67245 patch, the Accordion and Details excerpts contain the answers but not the questions.
 
-`npm run eval -- --model ollama:qwen3:8b` runs agent mode on the same tickets (without the reference checks) and scores whether the model completed, reproduced each bug, and found the two known gaps. `npm test` runs the unit tests; `TT_INTEGRATION=1 npm test` also runs the agent loop on the real harness with a scripted model.
+`npm run eval -- --model ollama:qwen3:8b` runs agent mode on the same tickets (without the reference checks) and scores whether the model completed, reproduced each bug, and found the two known gaps. Each ticket stops after 20 minutes by default (`--max-minutes`), since a local model on CPU can take minutes per step. Results are saved after every ticket, so a stopped run can continue with `--resume`. To run only some tickets, list them: `npm run eval -- --model ollama:qwen3:8b 61889 67245`. `npm test` runs the unit tests; `TT_INTEGRATION=1 npm test` also runs the agent loop on the real harness with a scripted model.
 
 ## Limits
 
